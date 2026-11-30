@@ -519,7 +519,7 @@ function dayFolder(d) {
   if (k === "test") body += `<div class="lesson"><p class="note"><b>You missed the unit test.</b> See Mr. Crouch or email him to schedule your make-up as soon as you're back.</p></div>`;
   if (k === "review") body += `<div class="lesson"><p class="note">We reviewed for the test. Rework the Check Your Understanding problems from each lesson and bring your questions.</p></div>`;
   if (k === "flex") body += `<div class="lesson"><p class="note">Flex day: catch-up and practice time. Use it to finish anything on your list.</p></div>`;
-  if (k === "other") body += `<div class="lesson"><p class="note">Notes for this day aren't posted yet. Ask Mr. Crouch what you missed.</p></div>`;
+  if (k === "other" && !hasQuiz(d)) body += `<div class="lesson"><p class="note">Notes for this day aren't posted yet. Ask Mr. Crouch what you missed.</p></div>`;
   return `<section class="folder"><div class="ftab"><b>${esc(fmtLong(d.date))}</b><span>${esc(d.topic)}</span></div>${body}</section>`;
 }
 
