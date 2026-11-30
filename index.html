@@ -1,0 +1,552 @@
+<title>What Did I Miss?</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a classroom tool students open on a phone
+   IDEA the absent-student folder on the classroom wall, turned into a week-by-week planner
+   PICTURE the unit calendar itself: Mon–Fri grid of class days with lesson tags, tap to open
+   COLOUR Carolina blue band, white ground, deep navy ink, Clemson orange for what to do
+   TYPE Archivo wide 800 + Archivo
+   LAYOUT laptop: blue band with title and calendar, day folder below; phone: title, calendar, folder stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1722);--ink:light-dark(#0b2540,#e8f1fa);--soft:light-dark(#4a6178,#9fb6cc);--line:light-dark(#d5e3f0,#24384c);--card:light-dark(#f3f8fd,#132233);--blue:light-dark(#4b9cd3,#2f6f9e);--orange:#f56600;--off:light-dark(#eef2f6,#1a2735);--topink:light-dark(#0b1724,#f1f7fd)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:1100px;margin:0 auto}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{background:var(--blue);color:var(--topink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(22px,3.5vw,44px))}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:20px}
+h1{font-size:clamp(34px,5.4vw,52px);font-stretch:118%;font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0}
+.sub{margin:6px 0 0;font-size:17px;opacity:.9}
+.pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600}
+.pick button,.mode button{font:600 15px Archivo,sans-serif;border:2px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
+.pick button[aria-pressed=true]{background:#0b2540;color:#fff;border-color:#0b2540}
+.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cal{background:var(--bg);color:var(--ink);border-radius:14px;padding:14px;box-shadow:0 2px 0 rgba(11,37,64,.25)}
+.calbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calbar h2{font-size:20px;margin:0;font-weight:800}
+.mode{display:flex;gap:6px}
+.mode button{font-size:14px;padding:6px 12px;min-height:40px;border-color:var(--line)}
+.dow,.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.dow{font-size:13px;color:var(--soft);font-weight:600;padding:0 2px 4px}
+.week{margin-bottom:6px}
+.day{position:relative;text-align:left;font:inherit;color:inherit;background:var(--card);border:2px solid transparent;border-radius:10px;padding:8px;min-height:78px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+button.day:hover{border-color:var(--blue)}
+.day:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.day .d{font-weight:800;font-size:15px}
+.day .t{font-size:13px;line-height:1.25;color:var(--soft);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tag{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;font-size:13px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--blue);color:#0b1724;margin-right:3px;white-space:nowrap}
+.tag.q{background:var(--orange);color:#fff}
+.tag.r{background:var(--ink);color:var(--bg)}
+.day.off,.day.other{background:var(--off);cursor:default}
+.day.off .d,.day.other .d{color:var(--soft)}
+.day.blank{visibility:hidden}
+.day.later{background:repeating-linear-gradient(135deg,var(--off) 0 6px,transparent 6px 12px);cursor:default}
+.day.sel{border-color:var(--orange);background:color-mix(in srgb,var(--orange) 12%,var(--card))}
+.day.today::after{content:"Today";position:absolute;top:6px;right:8px;font-size:12px;font-weight:700;color:var(--orange)}
+.hint{font-size:13px;color:var(--soft);margin:8px 2px 0}
+.main h2{font-size:clamp(24px,3vw,32px);font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0 0 4px}
+.lead{color:var(--soft);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:880px){.grid.two{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}.todo{position:sticky;top:16px}}
+.folder{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.ftab{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;background:var(--card);padding:12px 16px;border-bottom:1px solid var(--line)}
+.ftab b{font-size:18px}
+.ftab span{color:var(--soft);font-size:14px}
+.lesson{padding:16px;border-top:1px solid var(--line)}
+.lesson:first-of-type{border-top:0}
+.lesson h3{margin:0 0 4px;font-size:19px;line-height:1.25}
+.lesson p{margin:0 0 12px;color:var(--soft)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:10px;font-weight:700;text-decoration:none;border:2px solid var(--blue);color:var(--ink);font-size:15px}
+.btn.go{background:var(--orange);border-color:var(--orange);color:#fff}
+.btn.dim{border-style:dashed;border-color:var(--line);color:var(--soft);font-weight:600}
+.note{background:color-mix(in srgb,var(--orange) 10%,var(--bg));border-left:4px solid var(--orange);padding:12px 14px;border-radius:0 10px 10px 0;margin:0;color:var(--ink)!important}
+.todo{border:2px solid var(--ink);border-radius:14px;padding:16px}
+.todo h3{margin:0 0 2px;font-size:20px}
+.todo .lead{margin-bottom:10px;font-size:14px}
+.todo ol{list-style:none;padding:0;margin:0 0 14px}
+.todo li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.todo li:first-child{border-top:0}
+.todo input{width:22px;height:22px;margin-top:2px;accent-color:var(--orange);flex:none}
+.todo label{cursor:pointer}
+.todo li.done label{text-decoration:line-through;color:var(--soft)}
+.todo small{display:block;color:var(--soft);font-size:13px}
+.ask{border-top:1px solid var(--line);padding-top:12px;font-size:14px}
+.ask a{color:var(--ink);font-weight:700}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--soft)}
+.foot{color:var(--soft);font-size:13px;border-top:1px solid var(--line)}
+@media(max-width:600px){.day{min-height:64px;padding:6px}.day .t{display:none}.tag{font-size:12px;padding:0 5px}.day.today::after{content:"•";font-size:20px;top:0;right:6px}}
+</style>
+
+<header class="band top">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>What did I miss?</h1>
+        <p class="sub">AP Statistics · Mr. Crouch · Pick the day you were out.</p>
+      </div>
+      <div class="pick" role="group" aria-label="My class meets on">
+        <span>My class meets on</span>
+        <button id="lA" aria-pressed="true">A days</button>
+        <button id="lB" aria-pressed="false">B days</button>
+      </div>
+    </div>
+    <div class="cal">
+      <div class="calbar">
+        <h2 id="unitName"></h2>
+        <div class="mode" role="group" aria-label="Selection mode">
+          <button id="mOne" aria-pressed="true">One day</button>
+          <button id="mMany" aria-pressed="false">Several days</button>
+        </div>
+      </div>
+      <div class="dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span></div>
+      <div id="weeks"></div>
+      <p class="hint" id="hint"></p>
+    </div>
+  </div>
+</header>
+
+<main class="band main">
+  <div class="wrap" id="out"></div>
+</main>
+
+<footer class="band foot"><div class="wrap" id="src">Dates come from the AP Stats pacing calendar.</div></footer>
+
+<script>
+{
+// ================= TEACHER SETUP =================
+// Same published sheet as the pacing calendar. Update the sheet and this page follows.
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTnY7X3CmRmDV-Qj3rwyipnBpmCTJdGXVAjeiRugWKBO5myAiJvFi1N2kebf943Iqze7Z3hOOVuhMRw/pub?output=csv";
+const SCHOOL_YEAR_START = 2026;
+const TEACHER_EMAIL = "matthewa.crouch@cms.k12.nc.us";
+const SHOW_FUTURE = false;     // false = days after today show as "Coming up"
+const KEY_DELAY_DAYS = 1;      // answer key appears this many days after the class day
+const UNIT_NAMES = { "2B": "Random Variables & Probability Distributions" };
+
+// Each pacing-calendar lesson code -> the handouts done that day.
+// key: path to the answer-key PDF once it is uploaded (leave null until then).
+const HANDOUTS = {
+  "2B.1": [
+    { title: "How Many Children Are in Your Family?", topic: "Discrete random variables, mean and SD", notes: "notes/2b-1-children.pdf", key: "keys/2b-1-children-key.pdf" },
+    { title: "How Much Do You Get Paid?", topic: "Discrete vs. continuous random variables", notes: "notes/2b-2-paid.pdf", key: "keys/2b-2-paid-key.pdf" }
+  ],
+  "2B.2": [{ title: "Three Activities", topic: "Normal distributions and the empirical rule", notes: "notes/2b-3-three-activities.pdf", key: "keys/2b-3-three-activities-key.pdf" }],
+  "2B.3": [{ title: "How Long Is Your Favorite Song?", topic: "Normal calculations: areas and percentiles", notes: "notes/2b-4-favorite-song.pdf", key: "keys/2b-4-favorite-song-key.pdf" }],
+  "2B.4": [{ title: "Normal Distribution Calculations: Practice", topic: "Mr. Wilcox lap times, by hand and in Desmos", notes: "notes/2b-4p-normal-practice.pdf", key: "keys/2b-4p-normal-practice-key.pdf", practice: true }],
+  "2B.5": [{ title: "How Much Will You Make Next Year?", topic: "Combining random variables", notes: "notes/2b-5-next-year.pdf", key: "keys/2b-5-next-year-key.pdf" }],
+  "2B.6": [
+    { title: "Will the U.S. Win the World Cup?", topic: "Binomial probability", notes: "notes/2b-6-world-cup.pdf", key: "keys/2b-6-world-cup-key.pdf" },
+    { title: "Pop Quiz!", topic: "Binomial mean, SD, and cumulative probability", notes: "notes/2b-7-pop-quiz.pdf", key: "keys/2b-7-pop-quiz-key.pdf" }
+  ],
+  "2B.7": [{ title: "Do You Like Green Skittles?", topic: "10% condition and normal approximation to the binomial", notes: "notes/2b-8-skittles.pdf", key: "keys/2b-8-skittles-key.pdf" }]
+};
+
+/* Saved copy of the sheet, used when the live sheet can't be reached (quarter | date | day | topic). */
+const SAVED = `
+1|8/25|A|Intro - Can Joy Smell Parkinson's Disease?
+1|8/26|B|Intro - Can Joy Smell Parkinson's Disease?
+1|8/27|A|1A.1 Statistical Studies
+1|8/28|B|1A.1 Statistical Studies
+1|8/31|A|1A.2 Analyzing and Displaying Categorical
+1|9/1|B|1A.2 Analyzing and Displaying Categorical
+1|9/2|A|1A.3 Describing Quant. & Measuring Var.
+1|9/3|B|1A.3 Describing Quant. & Measuring Var.
+1|9/4|A|1A.4 Comparing Quant. Data
+1|9/7|HOL|Labor Day
+1|9/8|B|1A.4 Comparing Quant. Data
+1|9/9|A|1A.5 Quiz + Location in a Distribution
+1|9/10|B|1A.5 Quiz + Location in a Distribution
+1|9/11|A|1A.6 Transformations of Quant. Data
+1|9/14|B|1A.6 Transformations of Quant. Data
+1|9/15|A|1A.7 Review
+1|9/16|B|1A.7 Review
+1|9/17|A|1A.8 Test
+1|9/18|B|1A.8 Test
+1|9/21|TWD|
+1|9/22|A|1B.1 Sampling: SRS and Stratified
+1|9/23|B|1B.1 Sampling: SRS and Stratified
+1|9/24|A|1B.2 Sampling: Cluster, Systematic, Problems
+1|9/25|B|1B.2 Sampling: Cluster, Systematic, Problems
+1|9/28|A|1B.3 Quiz + Obs. Studies and Experiments
+1|9/29|B|1B.3 Quiz + Obs. Studies and Experiments
+1|9/30|A|1B.4 Experimental Design and Selection
+1|10/1|B|1B.4 Experimental Design and Selection
+1|10/2|TWD|
+1|10/5|A|1B.5 Inference and Experiments; Scope of Inf.
+1|10/6|B|1B.5 Inference and Experiments; Scope of Inf.
+1|10/7|A|1B.6 Review
+1|10/8|B|1B.6 Review
+1|10/9|A|1B.7 Test
+1|10/12|B|1B.7 Test
+1|10/13|A|2A.1 Introduction to Probability
+1|10/14|B ER|2A.1 Introduction to Probability
+1|10/15|A|2A.2 Simulation
+1|10/16|B|2A.2 Simulation
+1|10/19|A|2A.3 Rules for Probability; Addition Rule
+1|10/20|B|2A.3 Rules for Probability; Addition Rule
+1|10/21|A|2A.4 Practice and Quiz
+1|10/22|B|2A.4 Practice and Quiz
+1|10/23|A|2A.5 Conditional Prob and Independence
+1|10/26|B|2A.5 Conditional Prob and Independence
+1|10/27|A|2A.6 Tree Diagrams
+1|10/28|B|2A.6 Tree Diagrams
+1|10/29|A|FLEX
+1|10/30|B|FLEX - End of Q1
+1|*|PSAT
+1|*|PreACT
+1|*|Picture Day
+1|*|Fall Pep Rally
+2|11/2|TWD|
+2|11/3|TWD|Election Day
+2|11/4|A|2A.7 Review
+2|11/5|B|2A.7 Review
+2|11/6|A|2A.8 Test
+2|11/9|B|2A.8 Test
+2|11/10|A|2B.1 Discrete and Continuous Random Var.
+2|11/11|HOL|Veterans Day
+2|11/12|B|2B.1 Discrete and Continuous Random Var.
+2|11/13|A|2B.2 Normal Distribution Empirical Rule
+2|11/16|B|2B.2 Normal Distribution Empirical Rule
+2|11/17|A|2B.3 Normal Distribution Calculations
+2|11/18|B|2B.3 Normal Distribution Calculations
+2|11/19|A|2B.4 Normal Dist Practice + Quiz
+2|11/20|B|2B.4 Normal Dist Practice + Quiz
+2|11/23|A|2B.5 Combining Random Var.
+2|11/24|B|2B.5 Combining Random Var.
+2|11/25|TWD|Thanksgiving
+2|11/26|HOL|Thanksgiving
+2|11/27|HOL|Thanksgiving
+2|11/30|A|2B.6 Binomial Distribution
+2|12/1|B|2B.6 Binomial Distribution
+2|12/2|A|2B.7 Conditions for Inference
+2|12/3|B|2B.7 Conditions for Inference
+2|12/4|A|2B.8 Review
+2|12/7|B|2B.8 Review
+2|12/8|A|FLEX
+2|12/9|B ER|FLEX
+2|12/10|A|2B.9 Test
+2|12/11|B|2B.9 Test
+2|12/14|A|5.1 Scatter Plots and Correlation + MT Review
+2|12/15|B|5.1 Scatter Plots and Correlation + MT Review
+2|12/16|A|5.2 Making Predictions + MT Review
+2|12/17|B|5.2 Making Predictions + MT Review
+2|12/18|A|5.3 Residual Plots + Coefficient of Det.
+2|12/21|TWD|WINTER BREAK
+2|12/22-1/1||WINTER BREAK
+2|1/4|B|5.3 Residual Plots + Coefficient of Det.
+2|1/5|A|Midterm Review (Units 1-5)
+2|1/6|B|Midterm Review (Units 1-5)
+2|1/7|A|Midterm Review (Units 1-5)
+2|1/8|B|Midterm Review (Units 1-5) | Block 1 (1A) Midterm
+2|1/11|A|Block 2 Midterm (2A & 2B) | Others: Unit 5 Project
+2|1/12|B|Block 3 Midterm (3B) | Others: Unit 5 Project
+2|1/13|A|Block 4 Midterm (4A & 4B) | Others: Unit 5 Project
+2|1/14|B|Exams (EOC priority)
+2|1/15|A|Exams (EOC priority)
+2|1/18|HOL|MLK Day
+2|1/19|B|Exams
+2|1/20|A|Exams
+2|1/21|B|Exam Make-Up - End of Q2
+2|1/22|TWD|
+2|*|Mental Health Summit
+2|*|Holiday Events
+2|*|Midterms early due to EOCs
+3|1/25|A|3A.1 Sampling Dist, Bias, Variability
+3|1/26|B|3A.1 Sampling Dist, Bias, Variability
+3|1/27|A|3A.2 Samp Dist and Diff Samp Dist Prop
+3|1/28|B|3A.2 Samp Dist and Diff Samp Dist Prop
+3|1/29|A|3A.3 Interpreting Conf Interval and Level
+3|2/1|B|3A.3 Interpreting Conf Interval and Level
+3|2/2|A|3A.4 Constructing Conf Interval for Prop
+3|2/3|B|3A.4 Constructing Conf Interval for Prop
+3|2/4|A|3A.5 5C Method CI for Prop
+3|2/5|B|3A.5 5C Method CI for Prop
+3|2/8|A|3A.6 Practice and Quiz
+3|2/9|B|3A.6 Practice and Quiz
+3|2/10|A|3A.7 CI for Difference of Prop
+3|2/11|B|3A.7 CI for Difference of Prop
+3|2/12|A|3A.8 Review
+3|2/15|TWD|Presidents Day
+3|2/16|B|3A.8 Review
+3|2/17|A|3A.9 Test
+3|2/18|B|3A.9 Test
+3|2/19|A|3B.1 Intro Hypothesis Tests
+3|2/22|B|3B.1 Intro Hypothesis Tests
+3|2/23|A|3B.2 Hypothesis Test for Prop
+3|2/24|B|3B.2 Hypothesis Test for Prop
+3|2/25|A|FLEX for ACT/DECA
+3|2/26|B|FLEX for ACT/DECA
+3|3/1|A|3B.3 Practice and Quiz
+3|3/2|B|3B.3 Practice and Quiz
+3|3/3|A|3B.4 Hyp Test Difference of Prop
+3|3/4|B|3B.4 Hyp Test Difference of Prop
+3|3/5|A|3B.5 Errors and Power
+3|3/8|B|3B.5 Errors and Power
+3|3/9|A|3B.6 Chi-Square Dist and Homogeneity
+3|3/10|B|3B.6 Chi-Square Dist and Homogeneity
+3|3/11|A|3B.7 Chi-Square Independence
+3|3/12|B|3B.7 Chi-Square Independence
+3|3/15|A|3B.8 Review
+3|3/16|B|3B.8 Review
+3|3/17|A|3B.9 Test
+3|3/18|B|3B.9 Test
+3|3/19|A|4.1 Sampling Distribution of Means
+3|3/22|B|4.1 Sampling Distribution of Means
+3|3/23|A|4.2 t Distribution and Conf. Interval for Mean
+3|3/24|B|4.2 t Distribution and Conf. Interval for Mean
+3|3/25|TWD|xx
+3|3/26 - 4/2||SPRING BREAK
+3|*|ACT
+3|*|Weather
+3|*|DECA
+4|4/5|A|4.3 Conf Int Diff Means and Mean Diff
+4|4/6|B|4.3 Conf Int Diff Means and Mean Diff
+4|4/7|A|4.4 Hypothesis Test Mean
+4|4/8|B|4.4 Hypothesis Test Mean
+4|4/9|A|4.5 Hypothesis Test Diff Mean and Mean Diff
+4|4/12|B|4.5 Hypothesis Test Diff Mean and Mean Diff
+4|4/13|A|4.6 Investigative ? and Choosing Procedure
+4|4/14|B|4.6 Investigative ? and Choosing Procedure
+4|4/15|A|4.7 Unit 4 Review
+4|4/16|B|4.7 Unit 4 Review
+4|4/19|A|4.8 Unit 4 Test
+4|4/20|B|4.8 Unit 4 Test
+4|4/21|A|AP Exam Review #1
+4|4/22|B|AP Exam Review #1
+4|4/23|A|AP Exam Review #2
+4|4/26|B|AP Exam Review #2
+4|4/27|A|AP Exam Review #3
+4|4/28|B ER|AP Exam Review #3
+4|4/29|A|AP Exam Review #4
+4|4/30|B|AP Exam Review #4
+4|5/3|A|AP Exams
+4|5/4|B|AP Exams
+4|5/5|A|AP Exams
+4|5/6|B|AP Exams
+4|5/7|A|AP Exams
+4|5/10|B|AP Exams
+4|5/11|A|AP Statistics Exam @ 12pm
+4|5/12|B|AP Exams
+4|5/13|A|AP Exams
+4|5/14|B|AP Exams
+4|5/17|A|After AP Exams
+4|5/18|B|After AP Exams
+4|5/19|A|After AP Exams
+4|5/20|B|After AP Exams
+4|5/21|A|After AP Exams
+4|5/24|B|After AP Exams
+4|5/25|A|After AP Exams
+4|5/26|B|After AP Exams
+4|5/27|A|After AP Exams
+4|5/28|B|After AP Exams
+4|5/31|HOL|Memorial Day
+4|6/1|A|Exams
+4|6/2|B|Exams
+4|6/3|A|Exams
+4|6/4|B|Exams
+4|6/7|A|Exams
+4|6/8|B|Exams
+4|6/9|A|Exams - End of Q4
+4|6/10|TWD|xx
+4|6/11|TWD|xx
+`;
+// ================= END SETUP =================
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const WD = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"], MO = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const md = d => `${d.getMonth()+1}/${d.getDate()}`;
+const fmtLong = d => `${WD[d.getDay()]}, ${MO[d.getMonth()]} ${d.getDate()}`;
+const fmtShort = d => `${WD[d.getDay()].slice(0,3)} ${md(d)}`;
+const keyOf = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const now = new Date(), today = keyOf(now);
+const store = { get(k, f) { try { const v = localStorage.getItem(k); return v == null ? f : JSON.parse(v); } catch (e) { return f; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+// ---- sheet parsing (same layout the pacing calendar uses) ----
+function parseCSV(text) {
+  const rows = []; let row = [], field = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i+1] === '"') { field += '"'; i++; } else q = false; } else field += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
+    else if (c !== "\r") field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+function recordsFromGrid(grid) {
+  const recs = [];
+  for (let qi = 0; qi < 4; qi++) {
+    const c = qi * 4; let notes = false;
+    for (let r = 1; r < grid.length; r++) {
+      const g = grid[r] || [], date = (g[c]||"").trim(), day = (g[c+1]||"").trim(), topic = (g[c+2]||"").trim();
+      if (/^Probable Instructional Impacts/i.test(topic)) { notes = true; continue; }
+      if (!notes && date) recs.push({ date, day, topic });
+    }
+  }
+  return recs;
+}
+const recordsFromSaved = t => t.trim().split("\n").map(l => { const [q, date, day, ...rest] = l.split("|"); return { date, day, topic: rest.join("|") }; }).filter(r => r.date !== "*");
+function mkDate(s) { const [m, d] = s.split("/").map(n => parseInt(n, 10)); return m && d ? new Date(m >= 7 ? SCHOOL_YEAR_START : SCHOOL_YEAR_START + 1, m - 1, d, 12) : null; }
+
+function build(recs) {
+  const days = [];
+  for (const r of recs) {
+    if (r.date.includes("-")) continue;               // multi-day breaks
+    const date = mkDate(r.date); if (!date) continue;
+    const raw = (r.day || "").toUpperCase(), letter = /^A/.test(raw) ? "A" : /^B/.test(raw) ? "B" : null;
+    const topic = r.topic === "xx" ? "" : r.topic;
+    const m = topic.match(/^(\d[AB]?)\.(\d+)\s*(.*)$/);
+    days.push({ date, key: keyOf(date), letter, topic, code: m ? `${m[1]}.${m[2]}` : null, unit: m ? m[1] : null, name: m ? m[3] : topic,
+      off: !letter, offLabel: raw === "HOL" ? (topic || "Holiday") : (topic || "Teacher workday") });
+  }
+  days.sort((a, b) => a.date - b.date);
+  const units = Object.keys(UNIT_NAMES).map(u => {
+    const idx = days.map((d, i) => d.unit === u ? i : -1).filter(i => i >= 0);
+    return idx.length ? { id: u, name: `Unit ${u}: ${UNIT_NAMES[u]}`, days: days.slice(idx[0], idx[idx.length-1] + 1) } : null;
+  }).filter(Boolean);
+  return units;
+}
+
+// ---- state ----
+let UNITS = [], unit = 0, many = false, sel = new Set(), source = "saved";
+let letter = store.get("wim-letter", "A"), done = store.get("wim-done", {});
+
+const kind = d => d.off ? "off" : /(^|\s)Test$/i.test(d.name) ? "test" : /Review/i.test(d.name) ? "review" : /^FLEX/i.test(d.topic) ? "flex" : HANDOUTS[d.code] ? "lesson" : "other";
+const hasQuiz = d => /Quiz/i.test(d.name);
+const visible = d => SHOW_FUTURE || d.key <= today;
+const keyReady = d => { const t = new Date(d.date); t.setDate(t.getDate() + KEY_DELAY_DAYS); return keyOf(t) <= today; };
+
+function tags(d) {
+  const k = kind(d), t = [];
+  if (d.code) t.push(`<span class="tag">${esc(d.code)}</span>`);
+  if (k === "test") t.push(`<span class="tag q">Test</span>`);
+  if (hasQuiz(d)) t.push(`<span class="tag q">Quiz</span>`);
+  if (k === "review") t.push(`<span class="tag r">Review</span>`);
+  if (k === "flex") t.push(`<span class="tag r">Flex</span>`);
+  return t.join("");
+}
+
+function drawCal() {
+  const u = UNITS[unit]; if (!u) return;
+  $("#unitName").textContent = u.name;
+  const by = Object.fromEntries(u.days.map(d => [d.key, d]));
+  const start = new Date(u.days[0].date); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const end = u.days[u.days.length-1].date;
+  let html = "";
+  for (let w = new Date(start); w <= end; w.setDate(w.getDate() + 7)) {
+    html += '<div class="week">';
+    for (let i = 0; i < 5; i++) {
+      const c = new Date(w); c.setDate(c.getDate() + i); const k = keyOf(c), d = by[k], tc = k === today ? " today" : "";
+      if (!d) { html += `<div class="day blank"></div>`; continue; }
+      if (d.off) { html += `<div class="day off${tc}"><span class="d">${md(c)}</span><span class="t">${esc(d.offLabel)}</span></div>`; continue; }
+      if (d.letter !== letter) { html += `<div class="day other${tc}"><span class="d">${md(c)}</span><span class="t">${d.letter} day</span></div>`; continue; }
+      if (!visible(d)) { html += `<div class="day later${tc}"><span class="d">${md(c)}</span><span class="t">Coming up</span></div>`; continue; }
+      html += `<button class="day${tc}${sel.has(k) ? " sel" : ""}" data-d="${k}" aria-pressed="${sel.has(k)}"><span class="d">${md(c)}</span><span>${tags(d)}</span><span class="t">${esc(d.name)}</span></button>`;
+    }
+    html += "</div>";
+  }
+  $("#weeks").innerHTML = html;
+  $("#hint").textContent = many ? "Tap every day you were out. Your checklist combines them." : `Showing ${letter}-day classes. Tap a day to see the notes and what to do.`;
+}
+
+function handoutBlock(h, d, label) {
+  const ready = h.key && keyReady(d), postDate = new Date(d.date); postDate.setDate(postDate.getDate() + KEY_DELAY_DAYS);
+  const keyBtn = ready ? `<a class="btn" href="${esc(h.key)}" target="_blank" rel="noopener">Answer key</a>`
+    : `<span class="btn dim">${h.key ? "Key posts " + esc(fmtShort(postDate)) : "Key not posted yet"}</span>`;
+  return `<div class="lesson"><h3>${esc(label)}: ${esc(h.title)}</h3><p>${esc(h.topic)}</p><div class="btns"><a class="btn go" href="${esc(h.notes)}" target="_blank" rel="noopener">Open blank notes</a>${keyBtn}</div></div>`;
+}
+
+function dayFolder(d) {
+  const k = kind(d); let body = "";
+  if (k === "lesson") { const hs = HANDOUTS[d.code]; body = hs.map((h, i) => handoutBlock(h, d, hs.length > 1 ? `Part ${i+1}` : d.code)).join(""); }
+  if (hasQuiz(d)) body += `<div class="lesson"><p class="note"><b>There was a quiz today.</b> See Mr. Crouch or email him to schedule your make-up.</p></div>`;
+  if (k === "test") body += `<div class="lesson"><p class="note"><b>You missed the unit test.</b> See Mr. Crouch or email him to schedule your make-up as soon as you're back.</p></div>`;
+  if (k === "review") body += `<div class="lesson"><p class="note">We reviewed for the test. Rework the Check Your Understanding problems from each lesson and bring your questions.</p></div>`;
+  if (k === "flex") body += `<div class="lesson"><p class="note">Flex day: catch-up and practice time. Use it to finish anything on your list.</p></div>`;
+  if (k === "other") body += `<div class="lesson"><p class="note">Notes for this day aren't posted yet. Ask Mr. Crouch what you missed.</p></div>`;
+  return `<section class="folder"><div class="ftab"><b>${esc(fmtLong(d.date))}</b><span>${esc(d.topic)}</span></div>${body}</section>`;
+}
+
+function tasks(list) {
+  const t = [];
+  list.forEach(d => {
+    const day = fmtShort(d.date), k = kind(d);
+    if (hasQuiz(d)) t.push({ id: `${d.code}-quiz`, text: `Schedule your ${d.code} quiz make-up`, sub: `Missed ${day}`, urgent: 1 });
+    if (k === "test") t.push({ id: `${d.code}-test`, text: "Schedule your unit test make-up", sub: `Missed ${day}`, urgent: 2 });
+    if (k === "lesson") HANDOUTS[d.code].forEach((h, i) => {
+      const id = `${d.code}-${i}`;
+      t.push({ id: id + "n", text: `Fill in the notes: ${h.title}`, sub: `${d.code} · ${day}` });
+      t.push({ id: id + "c", text: h.practice ? "Finish practice problems #1–10" : "Do the Check Your Understanding", sub: "Try it before looking at the key" });
+      t.push({ id: id + "k", text: "Check your work with the key", sub: h.key ? "Mark anything you got wrong" : "Key not posted yet" });
+    });
+    if (k === "review") t.push({ id: `${d.code}-rev`, text: "Review for the unit test", sub: day });
+  });
+  return t.sort((a, b) => (b.urgent || 0) - (a.urgent || 0));
+}
+
+function drawOut() {
+  const u = UNITS[unit];
+  const list = u ? u.days.filter(d => sel.has(d.key)) : [];
+  if (!list.length) { $("#out").innerHTML = `<div class="empty">Pick a day on the calendar above. You'll get the notes, the answer key, and a checklist to catch up.</div>`; return; }
+  const t = tasks(list), left = t.filter(x => !done[x.id]).length;
+  const subj = encodeURIComponent(`AP Stats question: missed ${list.map(d => md(d.date)).join(", ")}`);
+  $("#out").innerHTML = `<h2>${list.length > 1 ? `Catching up on ${list.length} days` : esc(fmtLong(list[0].date))}</h2>
+    <p class="lead">${list.length > 1 ? "Work through the days in order. Make-ups are at the top of your list." : "Here's everything from class. Work down the checklist in order."}</p>
+    <div class="grid${t.length ? " two" : ""}"><div>${list.map(dayFolder).join("")}</div>
+    ${t.length ? `<aside class="todo"><h3>Your catch-up list</h3><p class="lead">${left ? `${left} of ${t.length} left` : "All done. Nice work."}</p>
+    <ol>${t.map(x => `<li class="${done[x.id] ? "done" : ""}"><input type="checkbox" id="t-${esc(x.id)}" data-t="${esc(x.id)}" ${done[x.id] ? "checked" : ""}><label for="t-${esc(x.id)}">${esc(x.text)}<small>${esc(x.sub)}</small></label></li>`).join("")}</ol>
+    <div class="ask">Stuck? <a href="mailto:${TEACHER_EMAIL}?subject=${subj}">Email Mr. Crouch</a><br>${TEACHER_EMAIL}</div></aside>` : ""}</div>`;
+}
+
+function defaultSel() {
+  sel.clear();
+  const past = (UNITS[unit]?.days || []).filter(d => !d.off && d.letter === letter && visible(d));
+  if (past.length) sel.add(past[past.length-1].key);
+}
+function setLetter(l) {
+  letter = l; store.set("wim-letter", l);
+  $("#lA").setAttribute("aria-pressed", l === "A"); $("#lB").setAttribute("aria-pressed", l === "B");
+  defaultSel(); drawCal(); drawOut();
+}
+function load(units, src) {
+  UNITS = units; source = src;
+  const m = location.hash.match(/^#d-(\d{4}-\d{2}-\d{2})$/);
+  const hit = m && UNITS.flatMap(u => u.days).find(d => d.key === m[1] && !d.off && visible(d));
+  if (hit) { letter = hit.letter; unit = UNITS.findIndex(u => u.days.includes(hit)); sel = new Set([hit.key]); $("#lA").setAttribute("aria-pressed", letter === "A"); $("#lB").setAttribute("aria-pressed", letter === "B"); }
+  else if (![...sel].some(k => UNITS[unit]?.days.some(d => d.key === k))) defaultSel();
+  $("#src").textContent = src === "live" ? "Dates come straight from the AP Stats pacing calendar sheet." : "Dates come from the AP Stats pacing calendar (saved copy).";
+  drawCal(); drawOut();
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button.day[data-d]"); if (!b) return;
+  const k = b.dataset.d;
+  if (many) sel.has(k) ? sel.delete(k) : sel.add(k); else sel = new Set([k]);
+  try { history.replaceState(null, "", sel.size === 1 ? "#d-" + [...sel][0] : location.pathname + location.search); } catch (err) {}
+  drawCal(); drawOut();
+  if (!many && window.innerWidth < 880) $("#out").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+document.addEventListener("change", e => { const t = e.target.dataset.t; if (!t) return; done[t] = e.target.checked; store.set("wim-done", done); drawOut(); });
+$("#lA").onclick = () => setLetter("A");
+$("#lB").onclick = () => setLetter("B");
+$("#mOne").onclick = () => { many = false; if (sel.size > 1) sel = new Set([[...sel].sort().pop()]); $("#mOne").setAttribute("aria-pressed", "true"); $("#mMany").setAttribute("aria-pressed", "false"); drawCal(); drawOut(); };
+$("#mMany").onclick = () => { many = true; $("#mMany").setAttribute("aria-pressed", "true"); $("#mOne").setAttribute("aria-pressed", "false"); drawCal(); };
+window.addEventListener("hashchange", () => load(UNITS, source));
+
+$("#lA").setAttribute("aria-pressed", letter === "A"); $("#lB").setAttribute("aria-pressed", letter === "B");
+load(build(recordsFromSaved(SAVED)), "saved");
+if (SHEET_CSV_URL) {
+  fetch(SHEET_CSV_URL, { cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(t => { const recs = recordsFromGrid(parseCSV(t)); if (recs.length < 50) throw new Error("empty"); const u = build(recs); if (u.length) load(u, "live"); })
+    .catch(() => {});
+}
+}
+</script>
