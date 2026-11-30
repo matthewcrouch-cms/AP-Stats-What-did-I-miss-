@@ -28,6 +28,9 @@ h1{font-size:clamp(34px,5.4vw,52px);font-stretch:118%;font-weight:800;line-heigh
 .cal{background:var(--bg);color:var(--ink);border-radius:14px;padding:14px;box-shadow:0 2px 0 rgba(11,37,64,.25)}
 .calbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
 .calbar h2{font-size:20px;margin:0;font-weight:800}
+.units{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.units button{font:700 14px Archivo,sans-serif;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:4px 12px;min-height:36px;cursor:pointer}
+.units button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#0b1724}
 .mode{display:flex;gap:6px}
 .mode button{font-size:14px;padding:6px 12px;min-height:40px;border-color:var(--line)}
 .dow,.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
@@ -97,7 +100,7 @@ button.day:hover{border-color:var(--blue)}
     </div>
     <div class="cal">
       <div class="calbar">
-        <h2 id="unitName"></h2>
+        <div><div class="units" id="units" role="group" aria-label="Unit"></div><h2 id="unitName"></h2></div>
         <div class="mode" role="group" aria-label="Selection mode">
           <button id="mOne" aria-pressed="true">One day</button>
           <button id="mMany" aria-pressed="false">Several days</button>
@@ -125,11 +128,48 @@ const SCHOOL_YEAR_START = 2026;
 const TEACHER_EMAIL = "matthewa.crouch@cms.k12.nc.us";
 const SHOW_FUTURE = false;     // false = days after today show as "Coming up"
 const KEY_DELAY_DAYS = 1;      // answer key appears this many days after the class day
-const UNIT_NAMES = { "2B": "Random Variables & Probability Distributions" };
+const UNIT_NAMES = {
+  "1A": "Exploring One-Variable Data",
+  "1B": "Collecting Data",
+  "2A": "Probability",
+  "2B": "Random Variables & Probability Distributions"
+};
+// Days on the sheet with no lesson code that still belong to a unit (matched by how the topic starts).
+const EXTRA_CODES = [{ starts: "Intro", code: "1A.0", unit: "1A", tag: "Intro" }];
 
 // Each pacing-calendar lesson code -> the handouts done that day.
 // key: path to the answer-key PDF once it is uploaded (leave null until then).
 const HANDOUTS = {
+  "1A.0": [{ title: "Can Joy Detect Parkinson's Disease?", topic: "Intro to statistics: could it be chance?", notes: "notes/1a-0-joy.pdf", key: null }],
+  "1A.1": [{ title: "Babies With Pets: Study Says…", topic: "Statistical studies", notes: "notes/1a-1-pets.pdf", key: null }],
+  "1A.2": [
+    { title: "How Are Your Favorite Classes Related?", topic: "Analyzing categorical data", notes: "notes/1a-2-favorite-classes.pdf", key: null },
+    { title: "What Will Be the Mascot?", topic: "Representing categorical data", notes: "notes/1a-3-mascot.pdf", key: null }
+  ],
+  "1A.3": [
+    { title: "How Many Pairs of Shoes Do You Own?", topic: "Describing quantitative data", notes: "notes/1a-4-shoes.pdf", key: null },
+    { title: "Which City Has the Better Weather?", topic: "Measuring variability", notes: "notes/1a-5-weather.pdf", key: null }
+  ],
+  "1A.4": [{ title: "Where Do I Stand?", topic: "Comparing quantitative data", notes: "notes/1a-6-where-do-i-stand.pdf", key: null }],
+  "1A.5": [{ title: "How Did Marty Do on His Quiz?", topic: "Location in a distribution: percentiles and z-scores", notes: "notes/1a-7-marty.pdf", key: null }],
+  "1A.6": [{ title: "Can You Curve the Quiz Scores?", topic: "Linear transformations of quantitative data", notes: "notes/1a-8-curve.pdf", key: null }],
+  "1B.1": [
+    { title: "Does Beyoncé Write Her Own Lyrics?", topic: "Simple random samples", notes: "notes/1b-1-beyonce.pdf", key: null },
+    { title: "How Much Do Fans Love Taylor Swift? Day 1", topic: "Stratified random samples", notes: "notes/1b-2-taylor-swift-day1.pdf", key: null }
+  ],
+  "1B.2": [
+    { title: "How Much Do Fans Love Taylor Swift? Day 2", topic: "Cluster and systematic samples", notes: "notes/1b-3-taylor-swift-day2.pdf", key: null },
+    { title: "What Is Wrong with These Surveys?", topic: "Problems with sampling", notes: "notes/1b-4-wrong-surveys.pdf", key: null }
+  ],
+  "1B.3": [{ title: "Does SAT Prep Improve Scores?", topic: "Observational studies and experiments", notes: "notes/1b-5-sat-prep.pdf", key: null }],
+  "1B.4": [
+    { title: "What Is Wrong with These Experiments?", topic: "Principles of experimental design", notes: "notes/1b-6-wrong-experiments.pdf", key: null },
+    { title: "Does Type of SAT Prep Matter?", topic: "Completely randomized and block designs", notes: "notes/1b-7-type-of-sat-prep.pdf", key: null }
+  ],
+  "1B.5": [
+    { title: "What's in a Name?", topic: "Inference for experiments (simulation)", notes: "notes/1b-8-whats-in-a-name.pdf", key: null },
+    { title: "Does SAT Prep Improve Scores? Part 2", topic: "Scope of inference", notes: "notes/1b-9-sat-prep-part2.pdf", key: null }
+  ],
   "2B.1": [
     { title: "How Many Children Are in Your Family?", topic: "Discrete random variables, mean and SD", notes: "notes/2b-1-children.pdf", key: "keys/2b-1-children-key.pdf" },
     { title: "How Much Do You Get Paid?", topic: "Discrete vs. continuous random variables", notes: "notes/2b-2-paid.pdf", key: "keys/2b-2-paid-key.pdf" }
@@ -402,8 +442,8 @@ function build(recs) {
     const date = mkDate(r.date); if (!date) continue;
     const raw = (r.day || "").toUpperCase(), letter = /^A/.test(raw) ? "A" : /^B/.test(raw) ? "B" : null;
     const topic = r.topic === "xx" ? "" : r.topic;
-    const m = topic.match(/^(\d[AB]?)\.(\d+)\s*(.*)$/);
-    days.push({ date, key: keyOf(date), letter, topic, code: m ? `${m[1]}.${m[2]}` : null, unit: m ? m[1] : null, name: m ? m[3] : topic,
+    const m = topic.match(/^(\d[AB]?)\.(\d+)\s*(.*)$/), x = !m && EXTRA_CODES.find(e => topic.startsWith(e.starts));
+    days.push({ date, key: keyOf(date), letter, topic, code: m ? `${m[1]}.${m[2]}` : x ? x.code : null, unit: m ? m[1] : x ? x.unit : null, name: m ? m[3] : topic, tag: x ? x.tag : null,
       off: !letter, offLabel: raw === "HOL" ? (topic || "Holiday") : (topic || "Teacher workday") });
   }
   days.sort((a, b) => a.date - b.date);
@@ -425,7 +465,7 @@ const keyReady = d => { const t = new Date(d.date); t.setDate(t.getDate() + KEY_
 
 function tags(d) {
   const k = kind(d), t = [];
-  if (d.code) t.push(`<span class="tag">${esc(d.code)}</span>`);
+  if (d.code) t.push(`<span class="tag">${esc(d.tag || d.code)}</span>`);
   if (k === "test") t.push(`<span class="tag q">Test</span>`);
   if (hasQuiz(d)) t.push(`<span class="tag q">Quiz</span>`);
   if (k === "review") t.push(`<span class="tag r">Review</span>`);
@@ -436,6 +476,7 @@ function tags(d) {
 function drawCal() {
   const u = UNITS[unit]; if (!u) return;
   $("#unitName").textContent = u.name;
+  $("#units").innerHTML = UNITS.map((x, i) => `<button data-u="${i}" aria-pressed="${i === unit}">Unit ${esc(x.id)}</button>`).join("");
   const by = Object.fromEntries(u.days.map(d => [d.key, d]));
   const start = new Date(u.days[0].date); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
   const end = u.days[u.days.length-1].date;
@@ -465,7 +506,7 @@ function handoutBlock(h, d, label) {
 
 function dayFolder(d) {
   const k = kind(d); let body = "";
-  if (k === "lesson") { const hs = HANDOUTS[d.code]; body = hs.map((h, i) => handoutBlock(h, d, hs.length > 1 ? `Part ${i+1}` : d.code)).join(""); }
+  if (k === "lesson") { const hs = HANDOUTS[d.code]; body = hs.map((h, i) => handoutBlock(h, d, hs.length > 1 ? `Part ${i+1}` : (d.tag || d.code))).join(""); }
   if (hasQuiz(d)) body += `<div class="lesson"><p class="note"><b>There was a quiz today.</b> See Mr. Crouch or email him to schedule your make-up.</p></div>`;
   if (k === "test") body += `<div class="lesson"><p class="note"><b>You missed the unit test.</b> See Mr. Crouch or email him to schedule your make-up as soon as you're back.</p></div>`;
   if (k === "review") body += `<div class="lesson"><p class="note">We reviewed for the test. Rework the Check Your Understanding problems from each lesson and bring your questions.</p></div>`;
@@ -482,7 +523,7 @@ function tasks(list) {
     if (k === "test") t.push({ id: `${d.code}-test`, text: "Schedule your unit test make-up", sub: `Missed ${day}`, urgent: 2 });
     if (k === "lesson") HANDOUTS[d.code].forEach((h, i) => {
       const id = `${d.code}-${i}`;
-      t.push({ id: id + "n", text: `Fill in the notes: ${h.title}`, sub: `${d.code} · ${day}` });
+      t.push({ id: id + "n", text: `Fill in the notes: ${h.title}`, sub: `${d.tag || d.code} · ${day}` });
       t.push({ id: id + "c", text: h.practice ? "Finish practice problems #1–10" : "Do the Check Your Understanding", sub: "Try it before looking at the key" });
       t.push({ id: id + "k", text: "Check your work with the key", sub: h.key ? "Mark anything you got wrong" : "Key not posted yet" });
     });
@@ -520,12 +561,17 @@ function load(units, src) {
   const m = location.hash.match(/^#d-(\d{4}-\d{2}-\d{2})$/);
   const hit = m && UNITS.flatMap(u => u.days).find(d => d.key === m[1] && !d.off && visible(d));
   if (hit) { letter = hit.letter; unit = UNITS.findIndex(u => u.days.includes(hit)); sel = new Set([hit.key]); $("#lA").setAttribute("aria-pressed", letter === "A"); $("#lB").setAttribute("aria-pressed", letter === "B"); }
-  else if (![...sel].some(k => UNITS[unit]?.days.some(d => d.key === k))) defaultSel();
+  else if (![...sel].some(k => UNITS[unit]?.days.some(d => d.key === k))) {
+    const started = UNITS.map((u, i) => u.days.some(d => !d.off && visible(d)) ? i : -1).filter(i => i >= 0);
+    unit = started.length ? started[started.length - 1] : 0; defaultSel();
+  }
   $("#src").textContent = src === "live" ? "Dates come straight from the AP Stats pacing calendar sheet." : "Dates come from the AP Stats pacing calendar (saved copy).";
   drawCal(); drawOut();
 }
 
 document.addEventListener("click", e => {
+  const ub = e.target.closest("[data-u]");
+  if (ub) { unit = +ub.dataset.u; defaultSel(); try { history.replaceState(null, "", location.pathname + location.search); } catch (err) {} drawCal(); drawOut(); return; }
   const b = e.target.closest("button.day[data-d]"); if (!b) return;
   const k = b.dataset.d;
   if (many) sel.has(k) ? sel.delete(k) : sel.add(k); else sel = new Set([k]);
