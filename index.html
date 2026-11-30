@@ -90,7 +90,7 @@ button.day:hover{border-color:var(--blue)}
     <div class="head">
       <div>
         <h1>What did I miss?</h1>
-        <p class="sub">AP Statistics · Mr. Crouch · Pick the day you were out.</p>
+        <p class="sub">AP Statistics · Pick the day you were out.</p>
       </div>
       <div class="pick" role="group" aria-label="My class meets on">
         <span>My class meets on</span>
@@ -125,7 +125,6 @@ button.day:hover{border-color:var(--blue)}
 // Same published sheet as the pacing calendar. Update the sheet and this page follows.
 const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTnY7X3CmRmDV-Qj3rwyipnBpmCTJdGXVAjeiRugWKBO5myAiJvFi1N2kebf943Iqze7Z3hOOVuhMRw/pub?output=csv";
 const SCHOOL_YEAR_START = 2026;
-const TEACHER_EMAIL = "matthewa.crouch@cms.k12.nc.us";
 const SHOW_FUTURE = false;     // false = days after today show as "Coming up"
 const KEY_DELAY_DAYS = 1;      // answer key appears this many days after the class day
 const UNIT_NAMES = {
@@ -515,11 +514,11 @@ function handoutBlock(h, d, label) {
 function dayFolder(d) {
   const k = kind(d); let body = "";
   if (k === "lesson") { const hs = HANDOUTS[d.code]; body = hs.map((h, i) => handoutBlock(h, d, hs.length > 1 ? `Part ${i+1}` : (d.tag || d.code))).join(""); }
-  if (hasQuiz(d)) body += `<div class="lesson"><p class="note"><b>There was a quiz today.</b> See Mr. Crouch or email him to schedule your make-up.</p></div>`;
-  if (k === "test") body += `<div class="lesson"><p class="note"><b>You missed the unit test.</b> See Mr. Crouch or email him to schedule your make-up as soon as you're back.</p></div>`;
+  if (hasQuiz(d)) body += `<div class="lesson"><p class="note"><b>There was a quiz today.</b> See your teacher to schedule your make-up.</p></div>`;
+  if (k === "test") body += `<div class="lesson"><p class="note"><b>You missed the unit test.</b> See your teacher to schedule your make-up as soon as you're back.</p></div>`;
   if (k === "review") body += `<div class="lesson"><p class="note">We reviewed for the test. Rework the Check Your Understanding problems from each lesson and bring your questions.</p></div>`;
   if (k === "flex") body += `<div class="lesson"><p class="note">Flex day: catch-up and practice time. Use it to finish anything on your list.</p></div>`;
-  if (k === "other" && !hasQuiz(d)) body += `<div class="lesson"><p class="note">Notes for this day aren't posted yet. Ask Mr. Crouch what you missed.</p></div>`;
+  if (k === "other" && !hasQuiz(d)) body += `<div class="lesson"><p class="note">Notes for this day aren't posted yet. Ask your teacher what you missed.</p></div>`;
   return `<section class="folder"><div class="ftab"><b>${esc(fmtLong(d.date))}</b><span>${esc(d.topic)}</span></div>${body}</section>`;
 }
 
@@ -545,13 +544,12 @@ function drawOut() {
   const list = u ? u.days.filter(d => sel.has(d.key)) : [];
   if (!list.length) { $("#out").innerHTML = `<div class="empty">Pick a day on the calendar above. You'll get the notes, the answer key, and a checklist to catch up.</div>`; return; }
   const t = tasks(list), left = t.filter(x => !done[x.id]).length;
-  const subj = encodeURIComponent(`AP Stats question: missed ${list.map(d => md(d.date)).join(", ")}`);
   $("#out").innerHTML = `<h2>${list.length > 1 ? `Catching up on ${list.length} days` : esc(fmtLong(list[0].date))}</h2>
     <p class="lead">${list.length > 1 ? "Work through the days in order. Make-ups are at the top of your list." : "Here's everything from class. Work down the checklist in order."}</p>
     <div class="grid${t.length ? " two" : ""}"><div>${list.map(dayFolder).join("")}</div>
     ${t.length ? `<aside class="todo"><h3>Your catch-up list</h3><p class="lead">${left ? `${left} of ${t.length} left` : "All done. Nice work."}</p>
     <ol>${t.map(x => `<li class="${done[x.id] ? "done" : ""}"><input type="checkbox" id="t-${esc(x.id)}" data-t="${esc(x.id)}" ${done[x.id] ? "checked" : ""}><label for="t-${esc(x.id)}">${esc(x.text)}<small>${esc(x.sub)}</small></label></li>`).join("")}</ol>
-    <div class="ask">Stuck? <a href="mailto:${TEACHER_EMAIL}?subject=${subj}">Email Mr. Crouch</a><br>${TEACHER_EMAIL}</div></aside>` : ""}</div>`;
+    <div class="ask">Stuck? Bring your questions to your teacher.</div></aside>` : ""}</div>`;
 }
 
 function defaultSel() {
