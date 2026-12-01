@@ -126,7 +126,7 @@ button.day:hover{border-color:var(--blue)}
 const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTnY7X3CmRmDV-Qj3rwyipnBpmCTJdGXVAjeiRugWKBO5myAiJvFi1N2kebf943Iqze7Z3hOOVuhMRw/pub?output=csv";
 const SCHOOL_YEAR_START = 2026;
 const SHOW_FUTURE = false;     // false = days after today show as "Coming up"
-const KEY_DELAY_DAYS = 1;      // answer key appears this many days after the class day
+const KEY_RELEASE = { hour: 14, minute: 15, label: "2:15 PM" };  // answer key appears at this time on the class day
 const UNIT_NAMES = {
   "1A": "Exploring One-Variable Data",
   "1B": "Collecting Data",
@@ -468,7 +468,8 @@ let letter = store.get("wim-letter", "A"), done = store.get("wim-done", {});
 const kind = d => d.off ? "off" : /(^|\s)Test$/i.test(d.name) ? "test" : /Review/i.test(d.name) ? "review" : /^FLEX/i.test(d.topic) ? "flex" : HANDOUTS[d.code] ? "lesson" : "other";
 const hasQuiz = d => /Quiz/i.test(d.name);
 const visible = d => SHOW_FUTURE || d.key <= today;
-const keyReady = d => { const t = new Date(d.date); t.setDate(t.getDate() + KEY_DELAY_DAYS); return keyOf(t) <= today; };
+const keyTime = d => { const t = new Date(d.date); t.setHours(KEY_RELEASE.hour, KEY_RELEASE.minute, 0, 0); return t; };
+const keyReady = d => new Date() >= keyTime(d);
 
 function tags(d) {
   const k = kind(d), t = [];
@@ -505,9 +506,9 @@ function drawCal() {
 }
 
 function handoutBlock(h, d, label) {
-  const ready = h.key && keyReady(d), postDate = new Date(d.date); postDate.setDate(postDate.getDate() + KEY_DELAY_DAYS);
+  const ready = h.key && keyReady(d), postLabel = (d.key === today ? "today" : fmtShort(d.date)) + " at " + KEY_RELEASE.label;
   const keyBtn = ready ? `<a class="btn" href="${esc(h.key)}" target="_blank" rel="noopener">Answer key</a>`
-    : `<span class="btn dim">${h.key ? "Key posts " + esc(fmtShort(postDate)) : "Key not posted yet"}</span>`;
+    : `<span class="btn dim">${h.key ? "Key posts " + esc(postLabel) : "Key not posted yet"}</span>`;
   return `<div class="lesson"><h3>${esc(label)}: ${esc(h.title)}</h3><p>${esc(h.topic)}</p><div class="btns"><a class="btn go" href="${esc(h.notes)}" target="_blank" rel="noopener">Open blank notes</a>${keyBtn}</div></div>`;
 }
 
