@@ -131,7 +131,8 @@ const UNIT_NAMES = {
   "1A": "Exploring One-Variable Data",
   "1B": "Collecting Data",
   "2A": "Probability",
-  "2B": "Random Variables & Probability Distributions"
+  "2B": "Random Variables & Probability Distributions",
+  "5": "Regression Analysis"
 };
 // Days on the sheet with no lesson code that still belong to a unit (matched by how the topic starts).
 const EXTRA_CODES = [{ starts: "Intro", code: "1A.0", unit: "1A", tag: "Intro" }];
@@ -189,7 +190,19 @@ const HANDOUTS = {
     { title: "Will the U.S. Win the World Cup?", topic: "Binomial probability", notes: "notes/2b-6-world-cup.pdf", key: "keys/2b-6-world-cup-key.pdf" },
     { title: "Pop Quiz!", topic: "Binomial mean, SD, and cumulative probability", notes: "notes/2b-7-pop-quiz.pdf", key: "keys/2b-7-pop-quiz-key.pdf" }
   ],
-  "2B.7": [{ title: "Do You Like Green Skittles?", topic: "10% condition and normal approximation to the binomial", notes: "notes/2b-8-skittles.pdf", key: "keys/2b-8-skittles-key.pdf" }]
+  "2B.7": [{ title: "Do You Like Green Skittles?", topic: "10% condition and normal approximation to the binomial", notes: "notes/2b-8-skittles.pdf", key: "keys/2b-8-skittles-key.pdf" }],
+  "5.1": [
+    { title: "How Many Rubber Bands Does Barbie Need?", topic: "Lesson 10.1: Scatterplots and describing a relationship", notes: "notes/5-1-barbie-scatterplots.pdf", key: "keys/5-1-barbie-scatterplots-key.pdf" },
+    { title: "Can You Guess the Correlation?", topic: "Lesson 10.2: Correlation", notes: "notes/5-2-correlation.pdf", key: "keys/5-2-correlation-key.pdf" }
+  ],
+  "5.2": [
+    { title: "How Good Are the Predictions for Barbie?", topic: "Lesson 10.3: Making predictions", notes: "notes/5-3-barbie-predictions.pdf", key: "keys/5-3-barbie-predictions-key.pdf" },
+    { title: "Should You Buy Stock in Monster Energy?", topic: "Lesson 10.4: LSRL and residual plots", notes: "notes/5-4-monster-residuals.pdf", key: "keys/5-4-monster-residuals-key.pdf" }
+  ],
+  "5.3": [
+    { title: "Can You Guess the Shipping Cost?", topic: "Lesson 10.5: The coefficient of determination, r²", notes: "notes/5-5-shipping-r2.pdf", key: "keys/5-5-shipping-r2-key.pdf" },
+    { title: "Barbie Bungee: The Finale", topic: "If we got to it: plan the jump using everything from this unit", notes: "notes/5-6-barbie-finale.pdf", key: "keys/5-6-barbie-finale-key.pdf", finale: true }
+  ]
 };
 
 /* Saved copy of the sheet, used when the live sheet can't be reached (quarter | date | day | topic). */
@@ -454,7 +467,7 @@ function build(recs) {
       off: !letter, offLabel: raw === "HOL" ? (topic || "Holiday") : (topic || "Teacher workday") });
   }
   days.sort((a, b) => a.date - b.date);
-  const units = Object.keys(UNIT_NAMES).map(u => {
+  const units = Object.keys(UNIT_NAMES).sort().map(u => {
     const idx = days.map((d, i) => d.unit === u ? i : -1).filter(i => i >= 0);
     return idx.length ? { id: u, name: `Unit ${u}: ${UNIT_NAMES[u]}`, days: days.slice(idx[0], idx[idx.length-1] + 1) } : null;
   }).filter(Boolean);
@@ -465,7 +478,7 @@ function build(recs) {
 let UNITS = [], unit = 0, many = false, sel = new Set(), source = "saved";
 let letter = store.get("wim-letter", "A"), done = store.get("wim-done", {});
 
-const kind = d => d.off ? "off" : /(^|\s)Test$/i.test(d.name) ? "test" : /Review/i.test(d.name) ? "review" : /^FLEX/i.test(d.topic) ? "flex" : HANDOUTS[d.code] ? "lesson" : "other";
+const kind = d => d.off ? "off" : /(^|\s)Test$/i.test(d.name) ? "test" : HANDOUTS[d.code] ? "lesson" : /Review/i.test(d.name) ? "review" : /^FLEX/i.test(d.topic) ? "flex" : "other";
 const hasQuiz = d => /Quiz/i.test(d.name);
 const visible = d => SHOW_FUTURE || d.key <= today;
 const keyTime = d => { const t = new Date(d.date); t.setHours(KEY_RELEASE.hour, KEY_RELEASE.minute, 0, 0); return t; };
@@ -515,6 +528,7 @@ function handoutBlock(h, d, label) {
 function dayFolder(d) {
   const k = kind(d); let body = "";
   if (k === "lesson") { const hs = HANDOUTS[d.code]; body = hs.map((h, i) => handoutBlock(h, d, hs.length > 1 ? `Part ${i+1}` : (d.tag || d.code))).join(""); }
+  if (k === "lesson" && /MT Review/i.test(d.name)) body += `<div class="lesson"><p class="note">We also did some midterm review today. Ask your teacher for that day's review problems.</p></div>`;
   if (hasQuiz(d)) body += `<div class="lesson"><p class="note"><b>There was a quiz today.</b> See your teacher to schedule your make-up.</p></div>`;
   if (k === "test") body += `<div class="lesson"><p class="note"><b>You missed the unit test.</b> See your teacher to schedule your make-up as soon as you're back.</p></div>`;
   if (k === "review") body += `<div class="lesson"><p class="note">We reviewed for the test. Rework the Check Your Understanding problems from each lesson and bring your questions.</p></div>`;
@@ -532,7 +546,7 @@ function tasks(list) {
     if (k === "lesson") HANDOUTS[d.code].forEach((h, i) => {
       const id = `${d.code}-${i}`;
       t.push({ id: id + "n", text: `Fill in the notes: ${h.title}`, sub: `${d.tag || d.code} · ${day}` });
-      t.push({ id: id + "c", text: h.practice ? "Finish practice problems #1–10" : "Do the Check Your Understanding", sub: "Try it before looking at the key" });
+      t.push({ id: id + "c", text: h.practice ? "Finish practice problems #1–10" : h.finale ? "Work through the Finale questions with the sample data" : "Do the Check Your Understanding", sub: "Try it before looking at the key" });
       t.push({ id: id + "k", text: "Check your work with the key", sub: h.key ? "Mark anything you got wrong" : "Key not posted yet" });
     });
     if (k === "review") t.push({ id: `${d.code}-rev`, text: "Review for the unit test", sub: day });
