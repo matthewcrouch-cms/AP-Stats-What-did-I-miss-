@@ -132,6 +132,9 @@ const UNIT_NAMES = {
   "1B": "Collecting Data",
   "2A": "Probability",
   "2B": "Random Variables & Probability Distributions",
+  "3A": "Proportions: Sampling Distributions & Confidence Intervals",
+  "3B": "Proportions: Hypothesis Tests & Chi-Square",
+  "4": "Inference for Means",
   "5": "Regression Analysis"
 };
 // Days on the sheet with no lesson code that still belong to a unit (matched by how the topic starts).
@@ -191,6 +194,66 @@ const HANDOUTS = {
     { title: "Pop Quiz!", topic: "Binomial mean, SD, and cumulative probability", notes: "notes/2b-7-pop-quiz.pdf", key: "keys/2b-7-pop-quiz-key.pdf" }
   ],
   "2B.7": [{ title: "Do You Like Green Skittles?", topic: "10% condition and normal approximation to the binomial", notes: "notes/2b-8-skittles.pdf", key: "keys/2b-8-skittles-key.pdf" }],
+  "3A.1": [
+    { title: "AP Stats Exam Scores: Day 1", topic: "Sampling distributions, bias, and variability", notes: "notes/3a-1-ap-scores-day1.pdf", key: null },
+    { title: "AP Stats Exam Scores: Day 2", topic: "Sampling variability and sample size", notes: "notes/3a-2-ap-scores-day2.pdf", key: null }
+  ],
+  "3A.2": [
+    { title: "What's the Proportion of Orange Reese's Pieces?", topic: "Sampling distribution of a sample proportion", notes: "notes/3a-3-reeses-pieces.pdf", key: null },
+    { title: "Do M&Ms or Skittles Have More Orange Candies?", topic: "Sampling distribution of a difference in proportions", notes: "notes/3a-4-mms-skittles.pdf", key: null }
+  ],
+  "3A.3": [
+    { title: "Guess the Mystery Proportion", topic: "Introduction to confidence intervals", notes: "notes/3a-5-mystery-proportion.pdf", key: null },
+    { title: "What Does “95% Confident” Mean?", topic: "Interpreting the confidence level", notes: "notes/3a-6-95-confident.pdf", key: null }
+  ],
+  "3A.4": [{ title: "Which Way Will the Hershey Kiss Land?", topic: "Constructing a confidence interval for a proportion", notes: "notes/3a-7-hershey-kiss.pdf", key: null }],
+  "3A.5": [{ title: "How Much of the Earth is Covered by Water?", topic: "Full confidence interval for a proportion", notes: "notes/3a-8-earth-water.pdf", key: null }],
+  "3A.7": [{ title: "Which Grade is More Likely to Go to Prom?", topic: "Confidence interval for a difference in proportions", notes: "notes/3a-9-prom.pdf", key: null }],
+  "3B.1": [
+    { title: "Is Mrs. Gallas a Good Free Throw Shooter?", topic: "Introduction to hypothesis tests", notes: "notes/3b-1-free-throws.pdf", key: null },
+    { title: "Are You Sure Mrs. Gallas Isn’t a Good Free Throw Shooter?", topic: "Hypotheses, P-values, and conclusions", notes: "notes/3b-2-are-you-sure.pdf", key: null }
+  ],
+  "3B.2": [
+    { title: "Can You Taste the Rainbow?", topic: "Hypothesis test for a proportion", notes: "notes/3b-3-taste-the-rainbow.pdf", key: null },
+    { title: "Red or Black?", topic: "Hypothesis test for a proportion: full test", notes: "notes/3b-4-red-or-black.pdf", key: null }
+  ],
+  "3B.4": [{ title: "Which Grade is More Likely to Go to Prom?", topic: "Hypothesis test for a difference in proportions", notes: "notes/3b-5-prom.pdf", key: null }],
+  "3B.5": [
+    { title: "Should Rockford Switch to Bottled Water?", topic: "Type I and Type II errors", notes: "notes/3b-6-bottled-water.pdf", key: null },
+    { title: "Will Mrs. Gallas Prove Herself?", topic: "Power", notes: "notes/3b-7-gallas-prove-herself.pdf", key: null }
+  ],
+  "3B.6": [
+    { title: "Which Grade is More Likely to Go to Prom? Part 2", topic: "Chi-square distributions and the test for homogeneity", notes: "notes/3b-8-prom-part2.pdf", key: null },
+    { title: "Will You Get Accepted to College?", topic: "Chi-square test for homogeneity", notes: "notes/3b-9-college.pdf", key: null }
+  ],
+  "3B.7": [{ title: "Are Taco Tongue and Evil Eyebrow Independent?", topic: "Chi-square test for independence", notes: "notes/3b-10-taco-tongue.pdf", key: null }],
+  "4.1": [
+    { title: "How Tall to Be in the NBA?", topic: "Sampling distribution of a sample mean", notes: "notes/4-1-nba.pdf", key: null },
+    { title: "How Tall to Be in the NBA? Part 2", topic: "Central Limit Theorem", notes: "notes/4-2-nba-part2.pdf", key: null },
+    { title: "AP Exam Scores: Which School is Better?", topic: "Sampling distribution of a difference in means", notes: "notes/4-3-ap-school.pdf", key: null }
+  ],
+  "4.2": [
+    { title: "What is the Barley Yield?", topic: "The t distribution", notes: "notes/4-4-barley.pdf", key: null },
+    { title: "How Much Does an Oreo Weigh?", topic: "Confidence interval for a mean", notes: "notes/4-5-oreo.pdf", key: null },
+    { title: "How Much Screen Time?", topic: "Confidence interval for a mean: full interval", notes: "notes/4-6-screen-time.pdf", key: null }
+  ],
+  "4.3": [
+    { title: "Which Cookie Has the Most Chips?", topic: "Confidence interval for a difference in means", notes: "notes/4-7-cookie-chips.pdf", key: null },
+    { title: "Is Climate Change Real?", topic: "Confidence interval for a mean difference", notes: "notes/4-8-climate.pdf", key: null }
+  ],
+  "4.4": [
+    { title: "How Do AP Exam Scores Compare?", topic: "Hypothesis test for a mean", notes: "notes/4-9-ap-compare.pdf", key: null },
+    { title: "What Is Normal Body Temperature?", topic: "Hypothesis test for a mean: full test", notes: "notes/4-10-body-temp.pdf", key: null }
+  ],
+  "4.5": [
+    { title: "Is One Form of the AP Exam Harder?", topic: "Hypothesis test for a difference in means", notes: "notes/4-11-ap-form.pdf", key: null },
+    { title: "Does a Multivitamin Improve Memory?", topic: "Difference in means from an experiment", notes: "notes/4-12-multivitamin.pdf", key: null },
+    { title: "Is Climate Change Real? Part 2", topic: "Hypothesis test for a mean difference", notes: "notes/4-13-climate-part2.pdf", key: null }
+  ],
+  "4.6": [
+    { title: "Do You Have Any Questions?", topic: "Investigative questions", notes: "notes/4-14-any-questions.pdf", key: null },
+    { title: "How Much Music Do You Listen To?", topic: "Choosing the right inference procedure", notes: "notes/4-15-music.pdf", key: null }
+  ],
   "5.1": [
     { title: "How Many Rubber Bands Does Barbie Need?", topic: "Lesson 10.1: Scatterplots and describing a relationship", notes: "notes/5-1-barbie-scatterplots.pdf", key: "keys/5-1-barbie-scatterplots-key.pdf" },
     { title: "Can You Guess the Correlation?", topic: "Lesson 10.2: Correlation", notes: "notes/5-2-correlation.pdf", key: "keys/5-2-correlation-key.pdf" }
